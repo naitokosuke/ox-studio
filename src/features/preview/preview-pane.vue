@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, toRaw, useTemplateRef, watch } from "vue";
 import { createPreviewLink } from "./link.ts";
 import type { PreviewLink, PreviewState } from "./link.ts";
 import type { PreviewImage } from "./protocol.ts";
@@ -21,7 +21,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let patience: ReturnType<typeof setTimeout> | undefined;
 
 const send = (): void => {
-  link?.send({ path, text, images });
+  link?.send({ path, text, images: images.map((image) => ({ ...toRaw(image) })) });
 };
 
 onMounted(() => {

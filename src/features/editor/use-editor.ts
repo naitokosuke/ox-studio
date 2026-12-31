@@ -44,6 +44,7 @@ export const useEditor = (readPath: () => string, readFields: () => Field[]) => 
   const headOid = ref("");
   const repositoryText = ref<string | null>(null);
   const images = ref<string[]>([]);
+  const draftImageNames = ref<string[]>([]);
   const save = ref<SaveState>("clean");
   const changed = computed(() => text.value !== baseText.value);
   const query = `path=${encodeURIComponent(path)}`;
@@ -103,6 +104,7 @@ export const useEditor = (readPath: () => string, readFields: () => Field[]) => 
     headOid.value = opened.headOid;
     repositoryText.value = opened.text;
     images.value = opened.images;
+    draftImageNames.value = opened.draftImages;
     const backup = readBackup(path);
     const newerBackup =
       backup !== undefined && (opened.draft === null || backup.at > opened.draft.updatedAt * 1000);
@@ -191,6 +193,7 @@ export const useEditor = (readPath: () => string, readFields: () => Field[]) => 
     headOid,
     repositoryText,
     images,
+    draftImageNames,
     save,
     changed,
     load,

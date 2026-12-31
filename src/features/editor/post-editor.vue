@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId } from "vue";
+import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 import type { PublicConfig } from "../../config.ts";
 import { slugOf } from "../../config.ts";
 import type { StudioConfig } from "../../config.ts";
-import { checkPost } from "../post/check.ts";
+import { useImages } from "../image/use-images.ts";
+import { checkPost, localImages } from "../post/check.ts";
 import type { Problem } from "../post/check.ts";
 import { bodyOf, fromTextarea, joinPost, setBody, splitPost } from "../post/frontmatter.ts";
 import type { PreviewState } from "../preview/link.ts";
@@ -29,9 +30,61 @@ const previewPath = computed(() => config.site.previewPath);
 
 const yamlText = computed(() => (splitPost(text.value)?.yaml ?? "").replace(/\r?\n$/, ""));
 
-const localProblems = computed<Problem[]>(() =>
-  checkPost({ text: text.value, fields: config.fields, images: editor.images.value }),
+const images = useImages(
+  () => path,
+  () => config.image.maxWidth,
 );
+const body = useTemplateRef<HTMLTextAreaElement>("body");
+const adding = ref(false);
+
+const localProblems = computed<Problem[]>(() =>
+  checkPost({
+    text: text.value,
+    fields: config.fields,
+    images: [...editor.images.value, ...images.drafted.value.map((image) => image.name)],
+  }),
+);
+
+const addImages = async (files: File[]): Promise<void> => {
+  const area = body.value;
+  if (area === null || files.length === 0) return;
+  adding.value = true;
+  failure.value = "";
+  try {
+    for (const file of files) {
+      const name = await images.add(file, editor.images.value);
+      const start = area.selectionStart;
+      area.setRangeText(`![](./${name})\n`, start, area.selectionEnd, "end");
+      area.setSelectionRange(start + 2, start + 2);
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  } catch (error) {
+    failure.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    adding.value = false;
+  }
+};
+
+const imagesIn = (list: FileList | undefined): File[] =>
+  [...(list ?? [])].filter((file) => file.type.startsWith("image/"));
+
+const onPick = async (event: Event): Promise<void> => {
+  const input = event.target as HTMLInputElement;
+  await addImages(imagesIn(input.files ?? undefined));
+  input.value = "";
+};
+
+const onDrop = async (event: DragEvent): Promise<void> => {
+  const files = imagesIn(event.dataTransfer?.files);
+  if (files.length === 0) return;
+  event.preventDefault();
+  await addImages(files);
+};
+
+const open = async (): Promise<void> => {
+  await editor.load();
+  await images.load(editor.draftImageNames.value);
+};
 const siteProblems = computed<Problem[]>(() =>
   preview.value.checked?.text === text.value ? preview.value.checked.problems : [],
 );
@@ -65,6 +118,12 @@ const onYaml = (event: Event): void => {
 };
 
 const onPaste = (event: ClipboardEvent): void => {
+  const files = imagesIn(event.clipboardData?.files);
+  if (files.length > 0) {
+    event.preventDefault();
+    void addImages(files);
+    return;
+  }
   const template = config.linkCard;
   const pasted = event.clipboardData?.getData("text/plain").trim() ?? "";
   const area = event.target as HTMLTextAreaElement;
@@ -82,7 +141,7 @@ const onPaste = (event: ClipboardEvent): void => {
 
 const discard = async (): Promise<void> => {
   if (!confirm("Throw away the draft and go back to the published text?")) return;
-  await editor.discard();
+  await dropDraft();
 };
 
 const showWrite = (): void => {
@@ -103,7 +162,16 @@ const blocked = computed(() => {
   return siteProblems.value.length > 0 ? "Fix the problems before publishing." : undefined;
 });
 
+const dropDraft = async (): Promise<void> => {
+  await editor.discard();
+  images.clear();
+};
+
 const onPublished = (commit: Commit): void => {
+  const used = new Set(localImages(text.value));
+  const added = images.drafted.value.map((image) => image.name).filter((name) => used.has(name));
+  editor.images.value = [...editor.images.value, ...added];
+  images.clear();
   editor.markPublished(commit.oid);
 };
 
@@ -111,7 +179,7 @@ const onPreview = (state: PreviewState): void => {
   preview.value = state;
 };
 
-onMounted(editor.load);
+onMounted(open);
 </script>
 
 <template>
@@ -133,7 +201,7 @@ onMounted(editor.load);
         :flush="editor.flush"
         @published="onPublished"
         @rebase="editor.rebase"
-        @discard="editor.discard"
+        @discard="dropDraft"
       />
 
     </div>
@@ -170,13 +238,28 @@ onMounted(editor.load);
           <span v-if="problem.line !== undefined">(line {{ problem.line }})</span>
         </li>
       </ul>
-      <label class="body-label" :for="bodyId">Body</label>
+      <div class="body-head">
+        <label class="body-label" :for="bodyId">Body</label>
+        <label class="button add-image">
+          {{ adding ? "Adding…" : "Add image" }}
+          <input
+            accept="image/*"
+            class="visually-hidden"
+            multiple
+            type="file"
+            :disabled="adding"
+            @change="onPick"
+          />
+        </label>
+      </div>
       <textarea
         :id="bodyId"
         class="body"
         :value="bodyOf(text)"
         @input="onBody"
+        ref="body"
         @paste="onPaste"
+        @drop="onDrop"
       ></textarea>
     </section>
 
@@ -187,7 +270,7 @@ onMounted(editor.load);
       :preview-path="previewPath"
       :path
       :text
-      :images="[]"
+      :images="images.drafted.value"
       @change="onPreview"
     />
   </main>
@@ -295,10 +378,22 @@ onMounted(editor.load);
   color: var(--studio-danger);
 }
 
+.body-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: -0.5rem;
+}
+
 .body-label {
   font-size: 0.875rem;
   font-weight: 600;
-  margin-block-end: -0.75rem;
+}
+
+.add-image:focus-within {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
 }
 
 .body {

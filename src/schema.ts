@@ -20,6 +20,14 @@ const statements = [
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, path)
   )`,
+  `CREATE TABLE IF NOT EXISTS draft_images (
+    user_id INTEGER NOT NULL,
+    path TEXT NOT NULL,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    bytes BLOB NOT NULL,
+    PRIMARY KEY (user_id, path, name)
+  )`,
 ];
 
 const prepared = new WeakSet<D1Database>();

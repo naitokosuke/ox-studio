@@ -274,6 +274,74 @@ export const tests: Record<string, (kit: Kit) => Promise<void>> = {
     if (repository.text(helloPath) !== theirs) throw new Error("the repository changed");
     if ((await readPost(kit.page, helloPath)).draft !== null) throw new Error("the draft stayed");
   },
+  "an added image is shrunk, loses its location data, shows in the preview and is published next to the post":
+    async (kit) => {
+      await openPost(kit, "Hello, world");
+      const photo = await kit.page.evaluate(async () => {
+        const canvas = new OffscreenCanvas(3000, 1500);
+        const context = canvas.getContext("2d");
+        if (context !== null) {
+          context.fillStyle = "#2563eb";
+          context.fillRect(0, 0, 3000, 1500);
+        }
+        const jpeg = new Uint8Array(
+          await (await canvas.convertToBlob({ type: "image/jpeg" })).arrayBuffer(),
+        );
+        const note = new TextEncoder().encode("Exif\0\0GPS-LOCATION-35.6812N-139.7671E");
+        const segment = new Uint8Array([
+          0xff,
+          0xe1,
+          (note.length + 2) >> 8,
+          (note.length + 2) & 0xff,
+          ...note,
+        ]);
+        return [...jpeg.slice(0, 2), ...segment, ...jpeg.slice(2)];
+      });
+      await kit.page.getByLabel("Body").focus();
+      await kit.page.locator("input[type=file]").setInputFiles({
+        name: "My Photo.JPG",
+        mimeType: "image/jpeg",
+        buffer: Buffer.from(photo),
+      });
+      const body = kit.page.getByLabel("Body");
+      await kit.page.waitForFunction(() =>
+        [...document.querySelectorAll("textarea")].some((area) =>
+          area.value.includes("![](./my-photo.webp)"),
+        ),
+      );
+      const frame = kit.page.frameLocator("iframe[title=Preview]");
+      await frame.locator('img[src^="blob:"]').waitFor();
+      const width = await frame
+        .locator('img[src^="blob:"]')
+        .evaluate(async (image: HTMLImageElement) => {
+          await image.decode();
+          return image.naturalWidth;
+        });
+      if (width !== 1280) throw new Error(`the preview image is ${width}px wide`);
+      void body;
+      await kit.page.getByRole("button", { name: "Publish", exact: true }).click();
+      await expectText(kit.page, "Published to main as");
+      const { repository } = kit.github;
+      const files = repository.commits.get(repository.head)?.files;
+      const stored = files?.get("content/hello-world/my-photo.webp");
+      if (stored === undefined) throw new Error("the image is not next to the post");
+      if (repository.commits.size !== 2)
+        throw new Error("the image and the post are not one commit");
+      const header = new TextDecoder("latin1").decode(stored.slice(0, 12));
+      if (!header.startsWith("RIFF") || !header.endsWith("WEBP"))
+        throw new Error("not a WebP file");
+      if (new TextDecoder("latin1").decode(stored).includes("GPS-LOCATION")) {
+        throw new Error("the location data is still in the image");
+      }
+      if (stored.length >= photo.length) throw new Error("the image did not get smaller");
+      await kit.page.reload();
+      await kit.page.getByLabel("Body").waitFor();
+      await kit.page
+        .frameLocator("iframe[title=Preview]")
+        .getByRole("heading", { name: "Hello, world" })
+        .waitFor();
+      await expectText(kit.page, "No changes");
+    },
   "someone who is not allowed is told so": async (kit) => {
     await signIn(kit, "stranger");
     await expectText(kit.page, "This GitHub account is not allowed to use this Studio.");

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { isSafePostPath } from "../../config.ts";
 import type { HonoEnv, StudioDeps } from "../../env.ts";
+import { deleteImages } from "../image/store.ts";
 import { deleteDraft, saveDraft } from "./store.ts";
 
 const maxLength = 1_000_000;
@@ -42,11 +43,10 @@ export const draftRoutes = (deps: StudioDeps): Hono<HonoEnv> => {
   });
 
   app.delete("/api/draft", async (context) => {
-    await deleteDraft(
-      context.env.DB,
-      context.get("session").userId,
-      context.req.query("path") ?? "",
-    );
+    const { userId } = context.get("session");
+    const path = context.req.query("path") ?? "";
+    await deleteDraft(context.env.DB, userId, path);
+    await deleteImages(context.env.DB, userId, path);
     return context.body(null, 204);
   });
 

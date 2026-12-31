@@ -3,6 +3,7 @@ import { publicConfig } from "./config.ts";
 import type { HonoEnv, StudioDeps } from "./env.ts";
 import { draftRoutes } from "./features/draft/routes.ts";
 import { GitHubError } from "./features/github/client.ts";
+import { imageRoutes } from "./features/image/routes.ts";
 import { postRoutes } from "./features/post-list/routes.ts";
 import { publishRoutes } from "./features/publish/routes.ts";
 import { sessionRoutes } from "./features/session/routes.ts";
@@ -74,6 +75,7 @@ export const createStudioApp = (deps: StudioDeps, assets: AppAssets): Hono<HonoE
   });
 
   app.route("/", postRoutes(deps));
+  app.route("/", imageRoutes(deps));
   app.route("/", draftRoutes(deps));
   app.route("/", publishRoutes(deps));
 

@@ -49,6 +49,7 @@ test("a post opens with exactly the text of the repository", async () => {
     headOid: studio.github.repository.head,
     text: sampleContent["content/hello-world/index.md"],
     images: ["square.svg"],
+    draftImages: [],
     draft: null,
   });
 });
