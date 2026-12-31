@@ -23,11 +23,14 @@
     "build": "vp build && vp pack",
     "fmt": "vp fmt && vize fmt --write 'src/**/*.vue'",
     "lint": "vize lint 'src/**/*.vue' && vp lint && vp fmt --check && vize fmt --check 'src/**/*.vue'",
-    "typecheck": "vize check src --tsconfig tsconfig.json",
+    "typecheck": "vize check src --tsconfig tsconfig.json && vize check examples --tsconfig tsconfig.json",
     "test": "vp test run"
   },
   "dependencies": {
-    "hono": "^5.0.7"
+    "hono": "^5.0.7",
+    "temporal-polyfill-lite": "^1.0.3",
+    "valibot": "^1.6.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261201.0",

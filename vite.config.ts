@@ -24,7 +24,7 @@ export default defineConfig({
     emptyOutDir: true,
   },
   pack: {
-    entry: { worker: "src/worker.ts" },
+    entry: { index: "src/index.ts", worker: "src/worker.ts" },
     outDir: "dist",
     clean: false,
   },

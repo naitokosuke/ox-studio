@@ -1,3 +1,4 @@
+import type { ExecutionContext } from "@cloudflare/workers-types";
 import { Hono } from "hono";
 
 export interface Studio {

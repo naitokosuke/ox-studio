@@ -1,0 +1,16 @@
+{
+  "name": "example-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev --port 4600 --strictPort",
+    "build": "vp build"
+  },
+  "dependencies": {
+    "@ox-content/wasm": "^3.16.4",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "vite-plus": "1.12.0"
+  }
+}
