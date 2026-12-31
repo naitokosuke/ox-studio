@@ -1,8 +1,91 @@
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  --studio-bg: light-dark(#fbfaf8, #17171a);
+  --studio-surface: light-dark(#ffffff, #202024);
+  --studio-text: light-dark(#1d1c1a, #ecebe8);
+  --studio-muted: light-dark(#625f59, #a5a29b);
+  --studio-line: light-dark(#dcd8d0, #3a3a40);
+  --studio-accent: light-dark(#1f5fd1, #8fb4ff);
+  --studio-on-accent: light-dark(#ffffff, #101216);
+  --studio-danger: light-dark(#b3261e, #ff9a8f);
+  --studio-ok: light-dark(#1b6e3c, #7fd6a0);
+  --studio-font: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --studio-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--studio-font);
+  line-height: 1.6;
+  background: var(--studio-bg);
+  color: var(--studio-text);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 0.5rem;
+  background: var(--studio-surface);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.primary,
+.button.primary {
+  border-color: var(--studio-accent);
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="date"],
+textarea {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 0.5rem;
+  background: var(--studio-surface);
+  font-size: 1rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--studio-accent);
+}
+
+h1,
+h2,
+p {
   margin: 0;
 }
