@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { sampleContent } from "../src/testing/content.ts";
+import { createFakeRepository } from "../src/testing/repository.ts";
 import { startFakeGitHub } from "./fake-github.ts";
 import { tests } from "./tests.ts";
 
@@ -40,14 +42,21 @@ try {
   await Promise.all([waitFor("http://localhost:4600/"), waitFor(studio)]);
   const browser = await chromium.launch();
   const only = process.argv[2];
+  let number = 0;
+  const shots = process.env.SHOTS;
   for (const [name, run] of Object.entries(tests)) {
+    number += 1;
     if (only !== undefined && !name.includes(only)) continue;
+    const who = `writer-${number}`;
+    github.users.set(who, { id: 100 + number, login: who });
+    github.repository = createFakeRepository(sampleContent);
     const context = await browser.newContext({ baseURL: studio });
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(String(error)));
     try {
-      await run({ page, context, github, browser });
+      await run({ page, context, github, browser, who });
+      if (shots !== undefined) await page.screenshot({ path: `${shots}/${number}.png` });
       if (errors.length > 0) throw new Error(`page errors: ${errors.join("; ")}`);
       console.log(`ok   ${name}`);
     } catch (error) {

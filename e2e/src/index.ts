@@ -11,7 +11,7 @@ export default createStudio(
       previewPath: "/preview.html",
       versionPath: "/version.json",
     },
-    allowedUserIds: [7],
+    allowedUserIds: Array.from({ length: 60 }, (_, index) => 101 + index),
     fields: [
       { name: "title", type: "string", required: true },
       { name: "description", type: "text" },

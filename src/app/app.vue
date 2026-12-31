@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from "vue";
+import PostEditor from "../features/editor/post-editor.vue";
 import PostList from "../features/post-list/post-list.vue";
 import SignIn from "../features/session/sign-in.vue";
 import { route } from "./router.ts";
@@ -24,7 +25,7 @@ onMounted(load);
       <button type="button" @click="signOut">Sign out</button>
     </header>
     <PostList v-if="route.name === 'list'" :config="state.info.config" />
-    <pre v-else class="raw">{{ route.path }}</pre>
+    <PostEditor v-else :key="route.path" :config="state.info.config" :path="route.path" />
   </template>
 </template>
 
