@@ -9,6 +9,7 @@ export interface FakeRepository {
   commit: (changes: Record<string, string | Uint8Array | null>, message?: string) => string;
   text: (path: string, oid?: string) => string | undefined;
   beforeCommit: (() => void)[];
+  aliases: Map<string, string>;
 }
 
 const hex = (bytes: Uint8Array): string =>
@@ -25,6 +26,7 @@ export const createFakeRepository = (
     head: "",
     commits: new Map(),
     beforeCommit: [],
+    aliases: new Map(),
     commit: (changes, message = "change") => {
       const files: Files = new Map(repository.commits.get(repository.head)?.files);
       for (const [path, content] of Object.entries(changes)) {
@@ -131,13 +133,20 @@ export const answerGraphql = async (
       },
     };
   }
-  if (query.includes("query Contains")) {
-    const order = [...repository.commits.keys()];
-    const ours = order.indexOf(String(variables.ours));
-    const theirs = order.indexOf(String(variables.theirs));
-    return { data: { contains: ours !== -1 && theirs !== -1 && theirs >= ours } };
-  }
   return { errors: [{ type: "UNKNOWN", message: "The fake GitHub does not know this query" }] };
+};
+
+export const answerCompare = (
+  repository: FakeRepository,
+  base: string,
+  head: string,
+): { status: string } | undefined => {
+  const order = [...repository.commits.keys()];
+  const from = order.indexOf(base);
+  const to = order.indexOf(repository.aliases.get(head) ?? head);
+  if (from === -1 || to === -1) return undefined;
+  if (to === from) return { status: "identical" };
+  return { status: to > from ? "ahead" : "behind" };
 };
 
 export const answerTree = async (

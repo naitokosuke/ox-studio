@@ -4,6 +4,7 @@ import type { HonoEnv, StudioDeps } from "./env.ts";
 import { draftRoutes } from "./features/draft/routes.ts";
 import { GitHubError } from "./features/github/client.ts";
 import { imageRoutes } from "./features/image/routes.ts";
+import { liveRoutes } from "./features/live/routes.ts";
 import { postRoutes } from "./features/post-list/routes.ts";
 import { publishRoutes } from "./features/publish/routes.ts";
 import { sessionRoutes } from "./features/session/routes.ts";
@@ -78,6 +79,7 @@ export const createStudioApp = (deps: StudioDeps, assets: AppAssets): Hono<HonoE
   app.route("/", imageRoutes(deps));
   app.route("/", draftRoutes(deps));
   app.route("/", publishRoutes(deps));
+  app.route("/", liveRoutes(deps));
 
   app.all("/api/*", (context) => context.json({ error: "There is nothing here" }, 404));
 

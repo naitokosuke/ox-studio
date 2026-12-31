@@ -199,6 +199,7 @@ onMounted(open);
         :branch="config.repository.branch"
         :blocked
         :flush="editor.flush"
+        :site-origin="config.site.versionPath === undefined ? undefined : config.site.origin"
         @published="onPublished"
         @rebase="editor.rebase"
         @discard="dropDraft"

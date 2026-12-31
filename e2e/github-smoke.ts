@@ -64,3 +64,11 @@ const stale = await commitFiles(github, config, {
 );
 check(`a commit on an old head is refused as stale (${stale})`, stale === "stale");
 check("the refused commit changed nothing", (await readPost(github, config, path)).text === text);
+
+const compare = (base: string, to: string): Promise<{ status: string }> =>
+  github.rest(`/repos/${owner}/${name}/compare/${base}...${to}`);
+check("a later commit compares as ahead", (await compare(head, commit.oid)).status === "ahead");
+check(
+  "an earlier commit compares as behind",
+  (await compare(commit.oid, head)).status === "behind",
+);
