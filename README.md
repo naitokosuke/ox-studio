@@ -268,7 +268,7 @@ vp run e2e
 
 ### Releasing
 
-Pushing a tag `v<version>` that matches `package.json` runs `.github/workflows/publish.yml`. One job builds, checks and packs the tarball; a second job, the only one allowed to ask GitHub for an OIDC token, publishes that tarball with `npm publish`. npm accepts it because this repository and that workflow file are set as the package's trusted publisher (`npm trust github ox-studio --repository naitokosuke/ox-studio --file publish.yml --allow-publish`). There is no npm token anywhere, and no provenance statement while the repository is private.
+Pushing a tag `v<version>` that matches `package.json` runs `.github/workflows/publish.yml`. One job builds, checks and packs the tarball; a second job, the only one allowed to ask GitHub for an OIDC token, publishes that tarball with `npm publish`. npm accepts it because this repository and that workflow file are set as the package's trusted publisher (`npm trust github ox-studio --repository naitokosuke/ox-studio --file publish.yml --allow-publish`). There is no npm token anywhere, and npm attaches a provenance statement that links each version to the commit and workflow run that built it.
 
 ## License
 
