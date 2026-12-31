@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@ox-content/wasm": "^3.16.4",
+    "ox-studio": "workspace:*",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
