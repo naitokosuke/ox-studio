@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { publicConfig } from "./config.ts";
 import type { HonoEnv, StudioDeps } from "./env.ts";
+import { GitHubError } from "./features/github/client.ts";
+import { postRoutes } from "./features/post-list/routes.ts";
 import { sessionRoutes } from "./features/session/routes.ts";
 import { readSession, SignedOutError } from "./features/session/session.ts";
 import { ensureSchema } from "./schema.ts";
@@ -44,6 +46,10 @@ export const createStudioApp = (deps: StudioDeps, assets: AppAssets): Hono<HonoE
 
   app.onError((error, context) => {
     if (error instanceof SignedOutError) return context.json({ error: error.message }, 401);
+    if (error instanceof GitHubError) {
+      const status = error.status === 401 ? 401 : 502;
+      return context.json({ error: `GitHub: ${error.message}` }, status);
+    }
     console.error(error);
     return context.json({ error: "Something went wrong in the Studio" }, 500);
   });
@@ -64,6 +70,8 @@ export const createStudioApp = (deps: StudioDeps, assets: AppAssets): Hono<HonoE
     const { userId, login } = context.get("session");
     return context.json({ user: { id: userId, login }, config: publicConfig(deps.config) });
   });
+
+  app.route("/", postRoutes(deps));
 
   app.all("/api/*", (context) => context.json({ error: "There is nothing here" }, 404));
 

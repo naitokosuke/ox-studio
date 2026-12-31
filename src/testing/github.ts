@@ -1,3 +1,6 @@
+import { answerGraphql, answerTree, createFakeRepository } from "./repository.ts";
+import type { FakeRepository } from "./repository.ts";
+
 export interface FakeGitHub {
   fetch: typeof fetch;
   users: Map<string, { id: number; login: string }>;
@@ -6,6 +9,8 @@ export interface FakeGitHub {
   issued: number;
   refreshFails: boolean;
   signingInAs: string;
+  repository: FakeRepository;
+  queries: string[];
 }
 
 const json = (body: unknown, status = 200): Response => Response.json(body, { status }) as Response;
@@ -18,7 +23,7 @@ const challengeOf = async (verifier: string): Promise<string> => {
     .replace(/=+$/, "");
 };
 
-export const createFakeGitHub = (): FakeGitHub => {
+export const createFakeGitHub = (files: Record<string, string | Uint8Array> = {}): FakeGitHub => {
   const github: FakeGitHub = {
     users: new Map(),
     requests: [],
@@ -26,6 +31,8 @@ export const createFakeGitHub = (): FakeGitHub => {
     issued: 0,
     refreshFails: false,
     signingInAs: "writer",
+    repository: createFakeRepository(files),
+    queries: [],
     fetch: async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
       const headers = new Headers(init?.headers);
@@ -78,6 +85,23 @@ export const createFakeGitHub = (): FakeGitHub => {
         const token = (headers.get("authorization") ?? "").replace("Bearer ", "");
         const user = github.users.get(token);
         return user === undefined ? json({ message: "Bad credentials" }, 401) : json(user);
+      }
+      const signedIn = github.users.has(
+        (headers.get("authorization") ?? "").replace("Bearer ", ""),
+      );
+      if (url.pathname === "/graphql") {
+        if (!signedIn) return json({ message: "Bad credentials" }, 401);
+        const body = JSON.parse(String(init?.body)) as {
+          query: string;
+          variables: Record<string, unknown>;
+        };
+        github.queries.push(body.query.trim().split("(")[0] ?? "");
+        return json(await answerGraphql(github.repository, body.query, body.variables));
+      }
+      const tree = /^\/repos\/writer\/site\/git\/trees\/([0-9a-f]+)$/.exec(url.pathname);
+      if (tree !== null) {
+        const answer = signedIn ? await answerTree(github.repository, tree[1] ?? "") : undefined;
+        return answer === undefined ? json({ message: "Not Found" }, 404) : json(answer);
       }
       return json({ message: "Not Found" }, 404);
     },
