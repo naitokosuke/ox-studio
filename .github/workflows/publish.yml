@@ -48,4 +48,4 @@ jobs:
         with:
           name: tarball
           path: tarball
-      - run: npm publish tarball/*.tgz --access public --ignore-scripts
+      - run: npm publish ./tarball/*.tgz --access public --ignore-scripts
