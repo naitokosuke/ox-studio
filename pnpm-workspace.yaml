@@ -1,0 +1,11 @@
+minimumReleaseAge: 1440
+
+minimumReleaseAgeExclude:
+  - "@vizejs/*"
+  - "vize"
+  - "oxlint-plugin-vize"
+
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  workerd: true
