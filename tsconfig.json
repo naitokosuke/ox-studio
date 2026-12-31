@@ -4,7 +4,7 @@
     "module": "preserve",
     "moduleResolution": "bundler",
     "lib": ["esnext", "dom", "dom.iterable"],
-    "types": ["@cloudflare/workers-types", "vite-plus/client"],
+    "types": ["vite-plus/client"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -14,5 +14,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "examples", "vite.config.ts"]
 }
