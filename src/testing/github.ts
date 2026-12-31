@@ -1,4 +1,4 @@
-import { answerGraphql, answerTree, createFakeRepository } from "./repository.ts";
+import { answerCompare, answerGraphql, answerTree, createFakeRepository } from "./repository.ts";
 import type { FakeRepository } from "./repository.ts";
 
 export interface FakeGitHub {
@@ -11,6 +11,7 @@ export interface FakeGitHub {
   signingInAs: string;
   repository: FakeRepository;
   queries: string[];
+  siteVersion: unknown;
 }
 
 const json = (body: unknown, status = 200): Response => Response.json(body, { status }) as Response;
@@ -33,6 +34,7 @@ export const createFakeGitHub = (files: Record<string, string | Uint8Array> = {}
     signingInAs: "writer",
     repository: createFakeRepository(files),
     queries: [],
+    siteVersion: undefined,
     fetch: async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
       const headers = new Headers(init?.headers);
@@ -102,6 +104,20 @@ export const createFakeGitHub = (files: Record<string, string | Uint8Array> = {}
       if (tree !== null) {
         const answer = signedIn ? await answerTree(github.repository, tree[1] ?? "") : undefined;
         return answer === undefined ? json({ message: "Not Found" }, 404) : json(answer);
+      }
+      const compare = /^\/repos\/writer\/site\/compare\/([0-9a-f]+)\.\.\.([0-9a-f]+)$/.exec(
+        url.pathname,
+      );
+      if (compare !== null) {
+        const answer = signedIn
+          ? answerCompare(github.repository, compare[1] ?? "", compare[2] ?? "")
+          : undefined;
+        return answer === undefined ? json({ message: "Not Found" }, 404) : json(answer);
+      }
+      if (url.pathname === "/version.json") {
+        return github.siteVersion === undefined
+          ? json({ message: "Not Found" }, 404)
+          : json(github.siteVersion);
       }
       return json({ message: "Not Found" }, 404);
     },

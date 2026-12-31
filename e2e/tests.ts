@@ -22,6 +22,7 @@ export const signIn = async ({ page, github, who }: Kit, as = who): Promise<void
 };
 
 const helloPath = "content/hello-world/index.md";
+export const siteCommit = "c".repeat(40);
 
 const openPost = async (kit: Kit, title: string): Promise<void> => {
   await signIn(kit);
@@ -342,6 +343,14 @@ export const tests: Record<string, (kit: Kit) => Promise<void>> = {
         .waitFor();
       await expectText(kit.page, "No changes");
     },
+  "after publishing, the Studio says when the site is live": async (kit) => {
+    await openPost(kit, "Hello, world");
+    await kit.page.getByLabel("Body").fill("Soon live.\n");
+    await kit.page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expectText(kit.page, "Waiting for the site to deploy…");
+    kit.github.repository.aliases.set(siteCommit, kit.github.repository.head);
+    await kit.page.getByText("Live on").waitFor({ timeout: 15_000 });
+  },
   "someone who is not allowed is told so": async (kit) => {
     await signIn(kit, "stranger");
     await expectText(kit.page, "This GitHub account is not allowed to use this Studio.");

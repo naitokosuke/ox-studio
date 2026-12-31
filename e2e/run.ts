@@ -5,13 +5,17 @@ import { chromium } from "playwright";
 import { sampleContent } from "../src/testing/content.ts";
 import { createFakeRepository } from "../src/testing/repository.ts";
 import { startFakeGitHub } from "./fake-github.ts";
-import { tests } from "./tests.ts";
+import { siteCommit, tests } from "./tests.ts";
 
 const studio = "http://localhost:4700";
 const here = import.meta.dirname;
 
 const start = (cwd: string, command: string, args: string[]): ChildProcess =>
-  spawn(command, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
+  spawn(command, args, {
+    cwd,
+    stdio: ["ignore", "inherit", "inherit"],
+    env: { ...process.env, COMMIT_SHA: siteCommit },
+  });
 
 const waitFor = async (url: string): Promise<void> => {
   for (let attempt = 0; attempt < 120; attempt += 1) {
@@ -50,6 +54,7 @@ try {
     const who = `writer-${number}`;
     github.users.set(who, { id: 100 + number, login: who });
     github.repository = createFakeRepository(sampleContent);
+    github.repository.aliases.set(siteCommit, github.repository.head);
     const context = await browser.newContext({ baseURL: studio });
     const page = await context.newPage();
     const errors: string[] = [];

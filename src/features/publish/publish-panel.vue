@@ -3,15 +3,17 @@ import { computed, ref } from "vue";
 import { api, ApiError } from "../../app/api.ts";
 import type { Problem } from "../post/check.ts";
 import type { Commit } from "../github/commit.ts";
+import LiveStatus from "../live/live-status.vue";
 import type { PublishResult } from "./routes.ts";
 
-const { path, text, baseText, branch, blocked, flush } = defineProps<{
+const { path, text, baseText, branch, blocked, flush, siteOrigin } = defineProps<{
   path: string;
   text: string;
   baseText: string | null;
   branch: string;
   blocked: string | undefined;
   flush: () => Promise<void>;
+  siteOrigin: string | undefined;
 }>();
 const emit = defineEmits<{
   published: [commit: Commit];
@@ -99,7 +101,7 @@ const takeTheirs = (): void => {
     <a v-if="done.url !== ''" :href="done.url" rel="noreferrer" target="_blank">{{
       done.oid.slice(0, 7)
     }}</a>
-    <slot name="after" :commit="done"></slot>
+    <LiveStatus v-if="siteOrigin !== undefined" :key="done.oid" :commit="done.oid" :site-origin />
   </p>
   <section v-if="conflict !== undefined" aria-label="Conflict" class="conflict" role="alertdialog">
     <h2>This post changed on {{ branch }} while you were writing</h2>
