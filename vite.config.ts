@@ -1,0 +1,31 @@
+import { vitePlusConfig } from "@vizejs/vite-plugin/vite-plus";
+import { defineConfig } from "vite-plus";
+
+const vize = await vitePlusConfig({
+  vue: {
+    linter: {
+      preset: "opinionated",
+      typeAware: true,
+      crossFile: true,
+      ruleOptions: {
+        "vue/html-self-closing": { html: { void: "always" } },
+      },
+    },
+  },
+  fmt: {
+    ignorePatterns: ["**/*.vue", "dist/**", "node_modules/**"],
+  },
+});
+
+export default defineConfig({
+  ...vize,
+  build: {
+    outDir: "dist/app",
+    emptyOutDir: true,
+  },
+  pack: {
+    entry: { worker: "src/worker.ts" },
+    outDir: "dist",
+    clean: false,
+  },
+});

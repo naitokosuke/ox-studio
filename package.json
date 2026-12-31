@@ -1,0 +1,45 @@
+{
+  "name": "ox-studio",
+  "version": "0.0.0",
+  "description": "Git-based content editor for Ox Content sites, with a live preview rendered by the site itself",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/naitokosuke/ox-studio.git"
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "type": "module",
+  "exports": {
+    "./worker": {
+      "types": "./dist/worker.d.mts",
+      "default": "./dist/worker.mjs"
+    }
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build && vp pack",
+    "fmt": "vp fmt && vize fmt --write 'src/**/*.vue'",
+    "lint": "vize lint 'src/**/*.vue' && vp lint && vp fmt --check && vize fmt --check 'src/**/*.vue'",
+    "typecheck": "vize check src --tsconfig tsconfig.json",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "hono": "^5.0.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.0",
+    "@types/node": "^26.6.12",
+    "@vizejs/vite-plugin": "^0.935.0",
+    "typescript": "^7.1.2",
+    "vite-plus": "1.12.0",
+    "vize": "^0.935.0",
+    "vue": "^3.5.48"
+  },
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "packageManager": "pnpm@12.31.0"
+}
