@@ -5,6 +5,7 @@ import { listDrafts, readDraft } from "../draft/store.ts";
 import type { Draft } from "../draft/store.ts";
 import { createGitHub } from "../github/client.ts";
 import { readBlobs, readHead, readPost, readTree } from "../github/repository.ts";
+import { listImageNames } from "../image/store.ts";
 import { readFrontmatter } from "../post/frontmatter.ts";
 
 export interface PostSummary {
@@ -27,6 +28,7 @@ export interface OpenedPost {
   headOid: string;
   text: string | null;
   images: string[];
+  draftImages: string[];
   draft: Draft | null;
 }
 
@@ -92,15 +94,17 @@ export const postRoutes = (deps: StudioDeps): Hono<HonoEnv> => {
     }
     const session = context.get("session");
     const github = createGitHub(deps.config, deps.fetch, await session.accessToken());
-    const [post, draft] = await Promise.all([
+    const [post, draft, draftImages] = await Promise.all([
       readPost(github, deps.config, path),
       readDraft(context.env.DB, session.userId, path),
+      listImageNames(context.env.DB, session.userId, path),
     ]);
     return context.json({
       path,
       headOid: post.headOid,
       text: post.text ?? null,
       images: post.images,
+      draftImages,
       draft,
     } satisfies OpenedPost);
   });

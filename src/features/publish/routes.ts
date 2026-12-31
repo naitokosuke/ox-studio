@@ -5,8 +5,9 @@ import { deleteDraft } from "../draft/store.ts";
 import { createGitHub } from "../github/client.ts";
 import { commitFiles, isStale } from "../github/commit.ts";
 import type { Commit } from "../github/commit.ts";
-import { readPost } from "../github/repository.ts";
-import { checkPost } from "../post/check.ts";
+import { folderOf, readPost } from "../github/repository.ts";
+import { deleteImages, readImages } from "../image/store.ts";
+import { checkPost, localImages } from "../post/check.ts";
 import type { Problem } from "../post/check.ts";
 
 export type PublishResult =
@@ -37,9 +38,15 @@ export const publishRoutes = (deps: StudioDeps): Hono<HonoEnv> => {
     const finish = async (result: PublishResult, status: 200 | 409 | 422 = 200) => {
       if (result.status === "published" || result.status === "unchanged") {
         await deleteDraft(context.env.DB, session.userId, path);
+        await deleteImages(context.env.DB, session.userId, path);
       }
       return context.json(result, status);
     };
+
+    const drafted = await readImages(context.env.DB, session.userId, path);
+    const used = new Set(localImages(text));
+    const added = drafted.filter((image) => used.has(image.name));
+    const folder = folderOf(path);
 
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       const current = await readPost(github, deps.config, path);
@@ -48,7 +55,11 @@ export const publishRoutes = (deps: StudioDeps): Hono<HonoEnv> => {
         return finish({ status: "conflict", headOid: current.headOid, theirs }, 409);
       }
       if (theirs === text) return finish({ status: "unchanged", headOid: current.headOid });
-      const problems = checkPost({ text, fields: deps.config.fields, images: current.images });
+      const problems = checkPost({
+        text,
+        fields: deps.config.fields,
+        images: [...current.images, ...added.map((image) => image.name)],
+      });
       if (problems.length > 0) return finish({ status: "problems", problems }, 422);
       const template =
         theirs === null ? deps.config.commitMessage.create : deps.config.commitMessage.update;
@@ -56,7 +67,10 @@ export const publishRoutes = (deps: StudioDeps): Hono<HonoEnv> => {
         const commit = await commitFiles(github, deps.config, {
           expectedHeadOid: current.headOid,
           headline: template.replace("{slug}", slugOf(deps.config, path)),
-          files: [{ path, content: new TextEncoder().encode(text) }],
+          files: [
+            { path, content: new TextEncoder().encode(text) },
+            ...added.map((image) => ({ path: `${folder}/${image.name}`, content: image.bytes })),
+          ],
         });
         return await finish({ status: "published", commit });
       } catch (error) {
