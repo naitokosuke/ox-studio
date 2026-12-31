@@ -1,0 +1,51 @@
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.23.2
+      - run: node scripts/check-tag.ts
+        env:
+          TAG: ${{ github.ref_name }}
+      - run: vp run build
+      - run: vp run lint
+      - run: vp run typecheck
+      - run: vp run test
+      - run: vp run check:pack
+      - run: mkdir tarball && npm pack --ignore-scripts --pack-destination tarball
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tarball
+          path: tarball/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-26.04
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: tarball
+          path: tarball
+      - run: npm publish tarball/*.tgz --access public --ignore-scripts

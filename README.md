@@ -266,6 +266,10 @@ vp run e2e
 
 `vp run e2e` starts the example site, a local Studio Worker and a stand-in for GitHub, and drives the Studio in Chromium (run `npx playwright install chromium` once). `e2e/github-smoke.ts` runs the same reads and commits against the real GitHub API on a scratch branch.
 
+### Releasing
+
+Pushing a tag `v<version>` that matches `package.json` runs `.github/workflows/publish.yml`. One job builds, checks and packs the tarball; a second job, the only one allowed to ask GitHub for an OIDC token, publishes that tarball with `npm publish`. npm accepts it because this repository and that workflow file are set as the package's trusted publisher (`npm trust github ox-studio --repository naitokosuke/ox-studio --file publish.yml --allow-publish`). There is no npm token anywhere, and no provenance statement while the repository is private.
+
 ## License
 
 MIT
