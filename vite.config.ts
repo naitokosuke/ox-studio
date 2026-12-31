@@ -15,7 +15,7 @@ const vize = await vitePlusConfig({
     },
   },
   fmt: {
-    ignorePatterns: ["**/*.vue", "dist/**", "node_modules/**"],
+    ignorePatterns: ["**/*.vue", "dist/**", ".app/**", "node_modules/**"],
   },
 });
 
@@ -31,7 +31,7 @@ const embedApp = () => ({
   resolveId: (id: string) => (id === "virtual:ox-studio-app" ? "\0ox-studio-app" : undefined),
   load: (id: string) => {
     if (id !== "\0ox-studio-app") return undefined;
-    const root = "dist/app";
+    const root = ".app";
     const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
       (file) => types[extname(file)] !== undefined,
     );
@@ -48,13 +48,13 @@ const embedApp = () => ({
 export default defineConfig({
   ...vize,
   build: {
-    outDir: "dist/app",
+    outDir: ".app",
     emptyOutDir: true,
   },
   pack: {
     entry: { index: "src/index.ts", worker: "src/worker.ts", preview: "src/preview.ts" },
     outDir: "dist",
-    clean: false,
+    clean: true,
     plugins: [embedApp()],
   },
 });

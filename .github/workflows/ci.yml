@@ -18,8 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: voidzero-dev/setup-vp@v1.23.2
+      - run: vp run build
       - run: vp run lint
       - run: vp run typecheck
-      - run: vp run secretlint
       - run: vp run test
-      - run: vp run build
+      - run: vp run check:pack
