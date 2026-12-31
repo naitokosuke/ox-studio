@@ -13,6 +13,10 @@
   ],
   "type": "module",
   "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
     "./preview": {
       "types": "./dist/preview.d.mts",
       "default": "./dist/preview.mjs"
@@ -27,8 +31,9 @@
     "build": "vp build && vp pack",
     "fmt": "vp fmt && vize fmt --write 'src/**/*.vue'",
     "lint": "vize lint 'src/**/*.vue' && vp lint && vp fmt --check && vize fmt --check 'src/**/*.vue'",
-    "typecheck": "vize check src --tsconfig tsconfig.json && vize check examples --tsconfig tsconfig.json",
-    "test": "vp test run"
+    "typecheck": "vize check src --tsconfig tsconfig.json && vize check examples --tsconfig tsconfig.json && vize check e2e --tsconfig tsconfig.json",
+    "test": "vp test run",
+    "e2e": "vp run build && vp run --filter e2e test"
   },
   "dependencies": {
     "hono": "^5.0.7",

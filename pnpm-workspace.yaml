@@ -12,3 +12,4 @@ allowBuilds:
 
 packages:
   - "examples/*"
+  - "e2e"

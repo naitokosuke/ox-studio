@@ -65,6 +65,14 @@ const schema = v.object({
     }),
     {},
   ),
+  github: v.optional(
+    v.object({
+      url: v.optional(origin, "https://github.com"),
+      apiUrl: v.optional(v.pipe(v.string(), v.url()), "https://api.github.com"),
+      graphqlUrl: v.optional(v.pipe(v.string(), v.url()), "https://api.github.com/graphql"),
+    }),
+    {},
+  ),
 });
 
 export type StudioConfigInput = v.InferInput<typeof schema>;
@@ -99,3 +107,15 @@ export const newPostPath = (config: StudioConfig, slug: string): string =>
   `${config.content.directory}/${config.content.newPostPath.replace("{slug}", slug)}`;
 
 export const isSlug = (slug: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+
+export const publicConfig = (config: StudioConfig) => ({
+  title: config.title,
+  repository: config.repository,
+  content: config.content,
+  site: config.site,
+  fields: config.fields,
+  linkCard: config.linkCard,
+  image: config.image,
+});
+
+export type PublicConfig = ReturnType<typeof publicConfig>;
