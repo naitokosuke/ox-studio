@@ -1,12 +1,13 @@
 import { createServer } from "node:http";
 import type { Server } from "node:http";
+import { sampleContent } from "../src/testing/content.ts";
 import { createFakeGitHub } from "../src/testing/github.ts";
 import type { FakeGitHub } from "../src/testing/github.ts";
 
 export const startFakeGitHub = async (
   port: number,
 ): Promise<{ github: FakeGitHub; server: Server }> => {
-  const github = createFakeGitHub();
+  const github = createFakeGitHub(sampleContent);
   github.users.set("writer", { id: 7, login: "writer" });
   github.users.set("stranger", { id: 8, login: "stranger" });
   const server = createServer((request, response) => {

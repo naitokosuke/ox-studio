@@ -3,6 +3,7 @@ import type { StudioConfigInput } from "../config.ts";
 import type { StudioEnv } from "../env.ts";
 import { createStudioApp } from "../studio.ts";
 import { createTestDatabase } from "./d1.ts";
+import { sampleContent } from "./content.ts";
 import { createFakeGitHub } from "./github.ts";
 
 export const origin = "https://studio.example";
@@ -15,7 +16,7 @@ export const testConfig: StudioConfigInput = {
 };
 
 export const createTestStudio = (input: StudioConfigInput = testConfig) => {
-  const github = createFakeGitHub();
+  const github = createFakeGitHub(sampleContent);
   github.users.set("writer", { id: 7, login: "writer" });
   github.users.set("stranger", { id: 8, login: "stranger" });
   const time = { now: 1_800_000_000 };

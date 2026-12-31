@@ -5,7 +5,7 @@ export default createStudio(
   defineStudioConfig({
     title: "Example Studio",
     repository: { owner: "writer", name: "site", branch: "main" },
-    content: { directory: "content" },
+    content: { directory: "content", exclude: ["docs"] },
     site: {
       origin: "http://localhost:4600",
       previewPath: "/preview.html",

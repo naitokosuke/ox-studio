@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted } from "vue";
+import PostList from "../features/post-list/post-list.vue";
 import SignIn from "../features/session/sign-in.vue";
+import { route } from "./router.ts";
 import { useSession } from "../features/session/use-session.ts";
 
 const { state, load, signOut } = useSession();
@@ -15,10 +17,14 @@ onMounted(load);
   <SignIn v-else-if="state.status === 'signed-out'" :title="state.title" :reason="state.reason" />
   <template v-else>
     <header class="bar">
-      <a class="title" href="/">{{ state.info.config.title }}</a>
+      <a class="title" href="/">{{
+        state.info.config.title
+      }}</a>
       <span class="who">{{ state.info.user.login }}</span>
       <button type="button" @click="signOut">Sign out</button>
     </header>
+    <PostList v-if="route.name === 'list'" :config="state.info.config" />
+    <pre v-else class="raw">{{ route.path }}</pre>
   </template>
 </template>
 
