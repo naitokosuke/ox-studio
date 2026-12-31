@@ -23,10 +23,13 @@ export const useSession = () => {
 
   const load = async (): Promise<void> => {
     try {
-      state.value = { status: "signed-in", info: await api<SessionInfo>("/api/session") };
+      const info = await api<SessionInfo>("/api/session");
+      document.title = info.config.title;
+      state.value = { status: "signed-in", info };
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         const title = typeof error.body.title === "string" ? error.body.title : "Studio";
+        document.title = title;
         state.value = { status: "signed-out", title, reason: reasons[location.hash] };
         return;
       }

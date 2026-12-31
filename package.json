@@ -1,17 +1,26 @@
 {
   "name": "ox-studio",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Git-based content editor for Ox Content sites, with a live preview rendered by the site itself",
+  "keywords": [
+    "cloudflare-workers",
+    "cms",
+    "editor",
+    "github",
+    "markdown",
+    "ox-content"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/naitokosuke/ox-studio.git"
   },
   "files": [
-    "dist",
-    "migrations"
+    "dist/*.mjs",
+    "dist/*.d.mts"
   ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
@@ -33,6 +42,7 @@
     "lint": "vize lint 'src/**/*.vue' && vp lint && vp fmt --check && vize fmt --check 'src/**/*.vue'",
     "typecheck": "vize check src --tsconfig tsconfig.json && vize check examples --tsconfig tsconfig.json && vize check e2e --tsconfig tsconfig.json",
     "test": "vp test run",
+    "check:pack": "node scripts/check-pack.ts",
     "e2e": "vp run build && vp run --filter e2e test"
   },
   "dependencies": {
