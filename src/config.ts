@@ -65,6 +65,13 @@ const schema = v.object({
     }),
     {},
   ),
+  commitMessage: v.optional(
+    v.object({
+      create: v.optional(v.pipe(v.string(), v.includes("{slug}")), "Add {slug}"),
+      update: v.optional(v.pipe(v.string(), v.includes("{slug}")), "Update {slug}"),
+    }),
+    {},
+  ),
   github: v.optional(
     v.object({
       url: v.optional(origin, "https://github.com"),

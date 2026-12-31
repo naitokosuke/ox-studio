@@ -8,6 +8,7 @@ export interface FakeRepository {
   commits: Map<string, { files: Files; message: string }>;
   commit: (changes: Record<string, string | Uint8Array | null>, message?: string) => string;
   text: (path: string, oid?: string) => string | undefined;
+  beforeCommit: (() => void)[];
 }
 
 const hex = (bytes: Uint8Array): string =>
@@ -23,6 +24,7 @@ export const createFakeRepository = (
   const repository: FakeRepository = {
     head: "",
     commits: new Map(),
+    beforeCommit: [],
     commit: (changes, message = "change") => {
       const files: Files = new Map(repository.commits.get(repository.head)?.files);
       for (const [path, content] of Object.entries(changes)) {
@@ -106,6 +108,7 @@ export const answerGraphql = async (
       message: { headline: string };
       fileChanges: { additions?: { path: string; contents: string }[] };
     };
+    repository.beforeCommit.shift()?.();
     if (input.expectedHeadOid !== repository.head) {
       return {
         errors: [

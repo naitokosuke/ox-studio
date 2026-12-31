@@ -214,6 +214,66 @@ export const tests: Record<string, (kit: Kit) => Promise<void>> = {
     );
     if (small > 0) throw new Error(`${small} controls are shorter than 44px`);
   },
+  "publishing writes one commit that holds exactly the edited text": async (kit) => {
+    await openPost(kit, "Hello, world");
+    const publish = kit.page.getByRole("button", { name: "Publish" });
+    if (!(await publish.isDisabled())) throw new Error("an untouched post can be published");
+    await kit.page.getByLabel("title").fill("Hello, 世界");
+    await publish.click();
+    await expectText(kit.page, "Published to main as");
+    await expectText(kit.page, "No changes");
+    const { repository } = kit.github;
+    const expected = (sampleContent[helloPath] ?? "").replace(
+      "title: Hello, world",
+      "title: Hello, 世界",
+    );
+    if (repository.text(helloPath) !== expected) throw new Error("the repository holds other text");
+    if (repository.commits.size !== 2) throw new Error(`${repository.commits.size} commits`);
+    if ((await readPost(kit.page, helloPath)).draft !== null) throw new Error("the draft stayed");
+  },
+  "a post with problems cannot be published": async (kit) => {
+    await openPost(kit, "Hello, world");
+    await kit.page.getByLabel("title").fill("");
+    await expectText(kit.page, "Fix the problems before publishing.");
+    if (!(await kit.page.getByRole("button", { name: "Publish" }).isDisabled())) {
+      throw new Error("a post without a title can be published");
+    }
+    await kit.page.getByLabel("title").fill("Back");
+    await kit.page.getByLabel("Body").fill("::unknown-thing\n");
+    await expectText(kit.page, "Fix the problems before publishing.");
+    if (kit.github.repository.commits.size !== 1) throw new Error("something was committed");
+  },
+  "a post that changed elsewhere shows both versions and keeps the one chosen": async (kit) => {
+    const { repository } = kit.github;
+    const theirs = (sampleContent[helloPath] ?? "").replace("The first post.", "Edited on GitHub.");
+    await openPost(kit, "Hello, world");
+    await kit.page.getByLabel("Body").fill("Edited in the Studio.\n");
+    repository.commit({ [helloPath]: theirs });
+    await kit.page.getByRole("button", { name: "Publish", exact: true }).click();
+    const conflict = kit.page.getByRole("alertdialog", { name: "Conflict" });
+    await conflict.getByText("Edited on GitHub.").waitFor();
+    await conflict.getByText("Edited in the Studio.").waitFor();
+    if (repository.text(helloPath) !== theirs) throw new Error("the conflict overwrote the post");
+    await conflict.getByRole("button", { name: "Publish mine over it" }).click();
+    await expectText(kit.page, "Published to main as");
+    if (!(repository.text(helloPath) ?? "").endsWith("Edited in the Studio.\n")) {
+      throw new Error("mine was not published");
+    }
+  },
+  "choosing the published version drops the draft": async (kit) => {
+    const { repository } = kit.github;
+    const theirs = (sampleContent[helloPath] ?? "").replace("The first post.", "Edited on GitHub.");
+    await openPost(kit, "Hello, world");
+    await kit.page.getByLabel("Body").fill("Edited in the Studio.\n");
+    repository.commit({ [helloPath]: theirs });
+    await kit.page.getByRole("button", { name: "Publish", exact: true }).click();
+    await kit.page.getByRole("button", { name: "Use the published one and drop mine" }).click();
+    await expectText(kit.page, "No changes");
+    const body = await kit.page.getByLabel("Body").inputValue();
+    if (!body.includes("Edited on GitHub.")) throw new Error(`body: ${body}`);
+    if (repository.text(helloPath) !== theirs) throw new Error("the repository changed");
+    if ((await readPost(kit.page, helloPath)).draft !== null) throw new Error("the draft stayed");
+  },
   "someone who is not allowed is told so": async (kit) => {
     await signIn(kit, "stranger");
     await expectText(kit.page, "This GitHub account is not allowed to use this Studio.");

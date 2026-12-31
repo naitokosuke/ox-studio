@@ -1,12 +1,13 @@
 import type { StudioConfig } from "../../config.ts";
 
 export class GitHubError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly kinds: string[] = [],
-  ) {
+  readonly status: number;
+  readonly kinds: string[];
+
+  constructor(message: string, status: number, kinds: string[] = []) {
     super(message);
+    this.status = status;
+    this.kinds = kinds;
   }
 }
 
