@@ -134,6 +134,34 @@ export const useEditor = (readPath: () => string, readFields: () => Field[]) => 
     }
   };
 
+  const flush = async (): Promise<void> => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    await store();
+  };
+
+  const rebase = (oid: string, theirs: string | null): void => {
+    headOid.value = oid;
+    repositoryText.value = theirs;
+    baseOid.value = oid;
+    baseText.value = theirs;
+    touched = true;
+    save.value = "pending";
+    schedule();
+  };
+
+  const markPublished = (oid: string): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    touched = false;
+    headOid.value = oid;
+    baseOid.value = oid;
+    baseText.value = text.value;
+    repositoryText.value = text.value;
+    localStorage.removeItem(backupKey(path));
+    save.value = "clean";
+  };
+
   const discard = async (): Promise<void> => {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
@@ -168,6 +196,8 @@ export const useEditor = (readPath: () => string, readFields: () => Field[]) => 
     load,
     update,
     discard,
-    adopt,
+    flush,
+    rebase,
+    markPublished,
   };
 };

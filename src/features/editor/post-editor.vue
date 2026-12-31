@@ -8,6 +8,8 @@ import type { Problem } from "../post/check.ts";
 import { bodyOf, fromTextarea, joinPost, setBody, splitPost } from "../post/frontmatter.ts";
 import type { PreviewState } from "../preview/link.ts";
 import PreviewPane from "../preview/preview-pane.vue";
+import type { Commit } from "../github/commit.ts";
+import PublishPanel from "../publish/publish-panel.vue";
 import PostFields from "./post-fields.vue";
 import { useEditor } from "./use-editor.ts";
 
@@ -91,6 +93,20 @@ const showPreview = (): void => {
   view.value = "preview";
 };
 
+const blocked = computed(() => {
+  if (localProblems.value.length > 0) return "Fix the problems before publishing.";
+  if (previewPath.value === undefined) return undefined;
+  if (preview.value.status === "mismatch") {
+    return "The site speaks another version of the preview protocol.";
+  }
+  if (preview.value.checked?.text !== text.value) return "Waiting for the site to check the post…";
+  return siteProblems.value.length > 0 ? "Fix the problems before publishing." : undefined;
+});
+
+const onPublished = (commit: Commit): void => {
+  editor.markPublished(commit.oid);
+};
+
 const onPreview = (state: PreviewState): void => {
   preview.value = state;
 };
@@ -108,6 +124,17 @@ onMounted(editor.load);
       <button v-if="changed && baseText !== null" type="button" @click="discard">
         Discard draft
       </button>
+      <PublishPanel
+        :path
+        :text
+        :base-text="baseText"
+        :branch="config.repository.branch"
+        :blocked
+        :flush="editor.flush"
+        @published="onPublished"
+        @rebase="editor.rebase"
+        @discard="editor.discard"
+      />
 
     </div>
 
