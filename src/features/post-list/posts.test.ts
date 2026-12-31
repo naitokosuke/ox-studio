@@ -15,6 +15,8 @@ test("the list shows the posts of the content folder, newest first", async () =>
         title: "Hello, world",
         date: "2026-12-31",
         draft: false,
+        published: true,
+        edited: false,
       },
       {
         path: "content/second-post.md",
@@ -22,8 +24,18 @@ test("the list shows the posts of the content folder, newest first", async () =>
         title: "A single file post",
         date: "2026-12-30",
         draft: true,
+        published: true,
+        edited: false,
       },
-      { path: "content/broken/index.md", slug: "broken", title: "", date: "", draft: false },
+      {
+        path: "content/broken/index.md",
+        slug: "broken",
+        title: "",
+        date: "",
+        draft: false,
+        published: true,
+        edited: false,
+      },
     ],
   });
 });
@@ -37,6 +49,7 @@ test("a post opens with exactly the text of the repository", async () => {
     headOid: studio.github.repository.head,
     text: sampleContent["content/hello-world/index.md"],
     images: ["square.svg"],
+    draft: null,
   });
 });
 

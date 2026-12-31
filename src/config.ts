@@ -119,3 +119,8 @@ export const publicConfig = (config: StudioConfig) => ({
 });
 
 export type PublicConfig = ReturnType<typeof publicConfig>;
+
+export const isSafePostPath = (config: StudioConfig, path: string): boolean =>
+  isPostPath(config, path) &&
+  path.split("/").every((part) => part !== "" && part !== "." && part !== "..") &&
+  !/[\u0000-\u001f\\]/.test(path);

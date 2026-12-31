@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { publicConfig } from "./config.ts";
 import type { HonoEnv, StudioDeps } from "./env.ts";
+import { draftRoutes } from "./features/draft/routes.ts";
 import { GitHubError } from "./features/github/client.ts";
 import { postRoutes } from "./features/post-list/routes.ts";
 import { sessionRoutes } from "./features/session/routes.ts";
@@ -72,6 +73,7 @@ export const createStudioApp = (deps: StudioDeps, assets: AppAssets): Hono<HonoE
   });
 
   app.route("/", postRoutes(deps));
+  app.route("/", draftRoutes(deps));
 
   app.all("/api/*", (context) => context.json({ error: "There is nothing here" }, 404));
 

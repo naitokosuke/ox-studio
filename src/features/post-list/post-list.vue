@@ -74,6 +74,8 @@ onMounted(load);
             <span>{{ post.date === "" ? "no date" : post.date }}</span>
             <span>{{ post.slug }}</span>
             <span v-if="post.draft" class="badge">draft</span>
+            <span v-if="!post.published" class="badge">not published</span>
+            <span v-else-if="post.edited" class="badge">edited</span>
           </span>
         </a>
       </li>

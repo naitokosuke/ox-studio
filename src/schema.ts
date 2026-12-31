@@ -11,6 +11,15 @@ const statements = [
     refresh_expires_at INTEGER,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS drafts (
+    user_id INTEGER NOT NULL,
+    path TEXT NOT NULL,
+    text TEXT NOT NULL,
+    base_oid TEXT NOT NULL,
+    base_text TEXT,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, path)
+  )`,
 ];
 
 const prepared = new WeakSet<D1Database>();

@@ -1,4 +1,6 @@
 import type { Browser, BrowserContext, Page } from "playwright";
+import type { OpenedPost } from "../src/features/post-list/routes.ts";
+import { sampleContent } from "../src/testing/content.ts";
 import type { FakeGitHub } from "../src/testing/github.ts";
 
 export interface Kit {
@@ -6,22 +8,37 @@ export interface Kit {
   context: BrowserContext;
   browser: Browser;
   github: FakeGitHub;
+  who: string;
 }
 
 const expectText = async (page: Page, text: string): Promise<void> => {
   await page.getByText(text, { exact: false }).first().waitFor({ timeout: 10_000 });
 };
 
-export const signIn = async ({ page, github }: Kit, who = "writer"): Promise<void> => {
-  github.signingInAs = who;
+export const signIn = async ({ page, github, who }: Kit, as = who): Promise<void> => {
+  github.signingInAs = as;
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in with GitHub" }).click();
 };
 
+const helloPath = "content/hello-world/index.md";
+
+const openPost = async (kit: Kit, title: string): Promise<void> => {
+  await signIn(kit);
+  await kit.page.getByRole("link", { name: new RegExp(title) }).click();
+  await kit.page.getByLabel("Body").waitFor();
+};
+
+const readPost = (page: Page, path: string): Promise<OpenedPost> =>
+  page.evaluate(
+    async (target) => (await fetch(`/api/post?path=${encodeURIComponent(target)}`)).json(),
+    path,
+  );
+
 export const tests: Record<string, (kit: Kit) => Promise<void>> = {
   "an allowed writer signs in and out": async (kit) => {
     await signIn(kit);
-    await expectText(kit.page, "writer");
+    await expectText(kit.page, kit.who);
     const cookies = await kit.context.cookies();
     const session = cookies.find((cookie) => cookie.name === "studio_session");
     if (session?.httpOnly !== true) throw new Error("the session cookie must be HttpOnly");
@@ -54,6 +71,148 @@ export const tests: Record<string, (kit: Kit) => Promise<void>> = {
     await name.fill("brand-new");
     await kit.page.getByRole("button", { name: "Create" }).click();
     await kit.page.waitForURL("**/edit?path=content%2Fbrand-new%2Findex.md");
+  },
+  "a post that is opened and left alone stores nothing": async (kit) => {
+    await openPost(kit, "Hello, world");
+    await kit.page.waitForTimeout(1500);
+    await expectText(kit.page, "No changes");
+    const opened = await readPost(kit.page, helloPath);
+    if (opened.draft !== null) throw new Error("a draft was stored without an edit");
+    if (kit.github.repository.text(helloPath) !== sampleContent[helloPath]) {
+      throw new Error("the repository changed");
+    }
+  },
+  "an edited title is saved as a draft, survives a reload and changes one line": async (kit) => {
+    await openPost(kit, "Hello, world");
+    await kit.page.getByLabel("title").fill("Hello again");
+    await expectText(kit.page, "Draft saved");
+    await kit.page.reload();
+    await kit.page.getByLabel("Body").waitFor();
+    const title = await kit.page.getByLabel("title").inputValue();
+    if (title !== "Hello again") throw new Error(`the title came back as ${title}`);
+    const opened = await readPost(kit.page, helloPath);
+    const before = (opened.text ?? "").split("\n");
+    const after = (opened.draft?.text ?? "").split("\n");
+    const changed = before.filter((line, index) => line !== after[index]);
+    if (before.length !== after.length || changed.join("|") !== "title: Hello, world") {
+      throw new Error(`unexpected change: ${changed.join("|")}`);
+    }
+    kit.page.once("dialog", (dialog) => void dialog.accept());
+    await kit.page.getByRole("button", { name: "Discard draft" }).click();
+    await expectText(kit.page, "No changes");
+    if ((await readPost(kit.page, helloPath)).draft !== null)
+      throw new Error("the draft is still there");
+  },
+  "the preview shows unsaved text as the site renders it": async (kit) => {
+    await openPost(kit, "Hello, world");
+    const frame = kit.page.frameLocator("iframe[title=Preview]");
+    await frame.getByRole("heading", { name: "Hello, world" }).waitFor();
+    await kit.page.getByLabel("title").fill("Seen in the preview");
+    await kit.page.getByLabel("Body").fill("A new **bold** body\n\n![square](./square.svg)\n");
+    await frame.getByRole("heading", { name: "Seen in the preview" }).waitFor();
+    await frame.locator("strong", { hasText: "bold" }).waitFor();
+    const loaded = await frame
+      .locator("img")
+      .evaluate((image: HTMLImageElement) => image.naturalWidth > 0);
+    if (!loaded) throw new Error("the published image did not show in the preview");
+  },
+  "problems are named, both the Studio's and the site's": async (kit) => {
+    await openPost(kit, "Hello, world");
+    await kit.page.getByLabel("title").fill("");
+    await expectText(kit.page, "title is missing");
+    await kit.page
+      .getByLabel("date")
+      .fill("2026-02-31")
+      .catch(() => undefined);
+    const body = kit.page.getByLabel("Body");
+    await body.fill("![gone](./gone.png)\n\n::unknown-thing\n");
+    await expectText(kit.page, "The image gone.png does not exist next to the post");
+    await expectText(kit.page, "::unknown-thing is not something this site can show");
+  },
+  "broken frontmatter is explained and can be repaired as text": async (kit) => {
+    await openPost(kit, "broken");
+    await expectText(kit.page, "The frontmatter is not valid YAML");
+    if (!(await kit.page.getByLabel("title").isDisabled())) throw new Error("fields should be off");
+    await kit.page.locator("summary").click();
+    await kit.page
+      .getByRole("textbox", { name: "Frontmatter as text" })
+      .fill('title: "now closed"\ndate: 2026-01-06');
+    await kit.page.getByLabel("title").waitFor({ state: "visible" });
+    const title = await kit.page.getByLabel("title").inputValue();
+    if (title !== "now closed") throw new Error(`the title reads ${title}`);
+    await expectText(kit.page, "Draft saved");
+    const opened = await readPost(kit.page, "content/broken/index.md");
+    const expected = '---\ntitle: "now closed"\ndate: 2026-01-06\n---\n\nBroken frontmatter.\n';
+    if (opened.draft?.text !== expected) throw new Error(`draft: ${opened.draft?.text ?? ""}`);
+  },
+  "a pasted address on an empty line becomes a link card": async (kit) => {
+    await openPost(kit, "A single file post");
+    const body = kit.page.getByLabel("Body");
+    await body.fill("");
+    await body.evaluate((area: HTMLTextAreaElement) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "https://example.com/page");
+      area.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    });
+    const value = await body.inputValue();
+    if (value !== '::link-card{url="https://example.com/page"}\n::')
+      throw new Error(`body: ${value}`);
+  },
+  "edits made offline are kept in the browser and saved when the Studio is back": async (kit) => {
+    await openPost(kit, "Hello, world");
+    await kit.context.setOffline(true);
+    await kit.page.getByLabel("Body").fill("written on a train\n");
+    await expectText(kit.page, "Kept in this browser");
+    await kit.context.setOffline(false);
+    await kit.page.evaluate(() => dispatchEvent(new Event("online")));
+    await expectText(kit.page, "Draft saved");
+    const opened = await readPost(kit.page, helloPath);
+    if (!(opened.draft?.text ?? "").endsWith("written on a train\n")) throw new Error("not saved");
+  },
+  "a new post starts with today's date as a draft and appears in the list": async (kit) => {
+    await signIn(kit);
+    await kit.page.getByLabel("New post").fill("fresh-post");
+    await kit.page.getByRole("button", { name: "Create" }).click();
+    await kit.page.getByLabel("Body").waitFor();
+    const date = await kit.page.getByLabel("date").inputValue();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`date: ${date}`);
+    if (!(await kit.page.getByLabel("draft").isChecked())) throw new Error("not a draft");
+    await kit.page.getByLabel("title").fill("Fresh post");
+    await expectText(kit.page, "Draft saved");
+    await kit.page.getByRole("link", { name: "Posts" }).click();
+    await kit.page.getByRole("link", { name: /Fresh post/ }).waitFor();
+    await expectText(kit.page, "not published");
+  },
+  "the list and the editor fit a phone": async (kit) => {
+    await kit.page.setViewportSize({ width: 360, height: 740 });
+    await openPost(kit, "Hello, world");
+    const overflow = () =>
+      kit.page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+    if ((await overflow()) > 0) throw new Error("the editor is wider than the phone");
+    await kit.page.getByRole("tab", { name: /Preview/ }).click();
+    await kit.page
+      .frameLocator("iframe[title=Preview]")
+      .getByRole("heading", { name: "Hello, world" })
+      .waitFor();
+    if (await kit.page.getByLabel("Body").isVisible()) throw new Error("the body should be hidden");
+    if ((await overflow()) > 0) throw new Error("the preview is wider than the phone");
+    await kit.page.getByRole("tab", { name: "Write" }).click();
+    await kit.page.getByLabel("Body").waitFor();
+    await kit.page.getByRole("link", { name: "Posts" }).click();
+    await kit.page.locator(".posts li").first().waitFor();
+    if ((await overflow()) > 0) throw new Error("the list is wider than the phone");
+    const small = await kit.page.evaluate(
+      () =>
+        [...document.querySelectorAll("button, a.button, input")].filter((element) => {
+          const box = element.getBoundingClientRect();
+          return box.width > 0 && box.height < 44;
+        }).length,
+    );
+    if (small > 0) throw new Error(`${small} controls are shorter than 44px`);
   },
   "someone who is not allowed is told so": async (kit) => {
     await signIn(kit, "stranger");
